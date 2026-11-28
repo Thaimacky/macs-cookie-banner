@@ -230,6 +230,10 @@ final class Macs_Cookie_Banner_Admin {
 
 		update_option( Macs_Cookie_Banner::OPTION_NAME, $options );
 
+		// v1.5.0 (ADR-49): the one-time "switched to the cookie icon" hint ends
+		// with the first save.
+		delete_option( 'mcb_reopen_icon_notice' );
+
 		// Single save path: the Avada Auto-Sync toggle is part of this settings
 		// save. Only persisted when Avada is active (the checkbox is rendered then),
 		// so non-Avada sites stay untouched. The Auto-Sync logic itself is unchanged.
@@ -567,6 +571,14 @@ final class Macs_Cookie_Banner_Admin {
 				'hero' => __( 'Beim Verlassen des Hero-Bereichs verkleinern', 'macs-cookie-banner' ),
 			);
 			?>
+			<?php if ( '1' === (string) get_option( 'mcb_reopen_icon_notice', '' ) ) : ?>
+				<div class="notice notice-info inline" style="margin:12px 0;padding:10px 12px;">
+					<p style="margin:0;"><strong><?php echo esc_html__( 'Umgestellt auf das Cookie-Symbol (1.5.0):', 'macs-cookie-banner' ); ?></strong>
+						<?php echo esc_html__( 'Der Button «Cookie-Einstellungen» ist jetzt ein kleines, rundes Cookie-Symbol. Eine andere Darstellung lässt sich jederzeit wählen und speichern.', 'macs-cookie-banner' ); ?>
+						<a href="#mcb-reopen-style"><?php echo esc_html__( 'Zur Einstellung', 'macs-cookie-banner' ); ?></a>
+					</p>
+				</div>
+			<?php endif; ?>
 			<?php if ( is_array( $mcb_stored ) && ! empty( $mcb_stored ) && ! array_key_exists( 'reopen_style', $mcb_stored ) ) : ?>
 				<div class="notice notice-info inline" style="margin:12px 0;padding:10px 12px;">
 					<p style="margin:0;"><strong><?php echo esc_html__( 'Neu: Darstellung des Floating-Buttons wählbar.', 'macs-cookie-banner' ); ?></strong>
@@ -992,6 +1004,40 @@ final class Macs_Cookie_Banner_Admin {
 							<p class="description"><?php echo esc_html__( 'Ab 1.0.9 zusätzlich: der Meta-Pixel-Basiscode (connect.facebook.net/…/fbevents.js, z. B. von Hand in ein Header-Feld oder WPCode eingefügt) wird bis zur Zustimmung zu „Marketing" blockiert; das zugehörige <noscript>-Pixelbild wird entfernt. Facebook-/Instagram-Embeds sind davon getrennt (eigener Schalter unten), über PixelYourSite eingebundene Pixel steuert der PixelYourSite-Schalter.', 'macs-cookie-banner' ); ?></p>
 							<p class="description"><strong><?php echo esc_html__( 'Wichtiger Hinweis (ADR-40, Ausnahme von der sonstigen Regel):', 'macs-cookie-banner' ); ?></strong> <?php echo esc_html__( 'Dieser Schalter wurde beim Update auf 1.0.7 auf bestehenden Installationen einmalig automatisch aktiviert – anders als sonst im Plugin üblich, wo Bestandseinstellungen nie ungefragt verändert werden. Grund: eine nachweislich aktive Compliance-Lücke (Tracking vor Einwilligung). Wird dieser Schalter hier deaktiviert und gespeichert, bleibt er dauerhaft deaktiviert; er wird durch künftige Updates nicht erneut automatisch eingeschaltet.', 'macs-cookie-banner' ); ?></p>
 							<p class="description"><?php echo esc_html__( 'Über den Consent-Code-Manager manuell eingebundenes GA4/GTM/Google Ads ist von diesem Schalter nicht betroffen (läuft bereits über die eigene Gating-Logik dort).', 'macs-cookie-banner' ); ?></p>
+						</td>
+					</tr>
+				</table>
+
+				<?php // v1.5.0 (ADR-49): Google Consent Mode v2, category of GTM / Google tags, anonymous consent counts. ?>
+				<h2 id="mcb-google"><?php echo esc_html__( 'Google Consent Mode und Google-Tags', 'macs-cookie-banner' ); ?></h2>
+				<table class="form-table" role="presentation">
+					<?php self::render_checkbox_field( 'google_consent_mode', esc_html__( 'Google Consent Mode v2 senden (empfohlen)', 'macs-cookie-banner' ), $options['google_consent_mode'] ); ?>
+					<tr>
+						<td colspan="2">
+							<p class="description" style="margin:0;"><?php echo esc_html__( 'Setzt im <head> vor allen Google-Tags die Standardwerte ad_storage, ad_user_data, ad_personalization und analytics_storage auf «denied» (wait_for_update 500 ms). Bei gespeicherter Wahl folgt sofort ein Update, bei jeder neuen Zustimmung zuerst das Update, dann werden die gesperrten Skripte aktiviert. Das Skript wird von WP Rocket nicht verzögert.', 'macs-cookie-banner' ); ?></p>
+						</td>
+					</tr>
+					<?php
+					self::render_select_field(
+						'google_tag_category',
+						esc_html__( 'GTM und Google-Tag (GTM-, GT-, G-) laden mit Zustimmung zu', 'macs-cookie-banner' ),
+						$options['google_tag_category'],
+						array(
+							'statistics' => esc_html__( 'Statistik', 'macs-cookie-banner' ),
+							'marketing'  => esc_html__( 'Marketing', 'macs-cookie-banner' ),
+							'both'       => esc_html__( 'Statistik und Marketing (beides nötig)', 'macs-cookie-banner' ),
+						)
+					);
+					?>
+					<tr>
+						<td colspan="2">
+							<p class="description" style="margin:0;"><?php echo esc_html__( 'Enthält der GTM-Container oder der Google-Tag (GT-) auch Google-Ads-Tags (AW-), sendet er sonst schon bei «nur Statistik» Werbeaufrufe (doubleclick, rmkt/collect). Dann «Statistik und Marketing» wählen. Google Ads (AW-) selbst lädt immer erst mit Marketing. Der Datenschutz-Check weist auf AW- und GT- hin.', 'macs-cookie-banner' ); ?></p>
+						</td>
+					</tr>
+					<?php self::render_checkbox_field( 'consent_stats', esc_html__( 'Zustimmungen anonym zählen (nur Tagessummen)', 'macs-cookie-banner' ), $options['consent_stats'] ); ?>
+					<tr>
+						<td colspan="2">
+							<p class="description" style="margin:0;"><?php echo esc_html__( 'Zählt pro Tag: alle akzeptiert, nur notwendige, eigene Auswahl (je Kategorie) und ohne Entscheid geschlossen. Keine IP-Adresse, kein Cookie, keine Kennung. Daten werden 13 Monate aufbewahrt. Abruf: wp mcb consent-stats', 'macs-cookie-banner' ); ?></p>
 						</td>
 					</tr>
 				</table>

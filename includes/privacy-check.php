@@ -110,8 +110,94 @@ final class Macs_Cookie_Banner_Privacy_Check {
 
 			<?php self::render_disclosure_section( $fetch ); ?>
 
+			<?php self::render_consent_checks_section( $fetch ); ?>
+
 			<?php self::render_content_scan_section( $content_scan_results ); ?>
 		</div>
+		<?php
+	}
+
+	/**
+	 * Pure analysis for the section "Widerruf und Google-Tags" (v1.5.0, ADR-49).
+	 *
+	 * @param string $html     Fetched start page HTML.
+	 * @param string $category Option google_tag_category.
+	 * @return array{footer_link: bool, ids: string[], warn_google: bool}
+	 */
+	public static function consent_checks( $html, $category ) {
+		$html = (string) $html;
+
+		// A withdrawal link besides the floating button: an <a> with the trigger
+		// attribute or a #cookie-settings link, or the shortcode button.
+		$footer_link = (bool) preg_match( '#<a\b[^>]*(\bdata-lscc-open-consent-settings\b|href=("|\')[^"\']*\#cookie-settings\2)#i', $html )
+			|| false !== strpos( $html, 'lscc-settings-button' );
+
+		preg_match_all( '/\b(?:AW|GT)-[A-Z0-9]{6,}\b/', $html, $m );
+		$ids = array_values( array_unique( $m[0] ) );
+
+		return array(
+			'footer_link' => $footer_link,
+			'ids'         => $ids,
+			'warn_google' => ! empty( $ids ) && 'statistics' === $category,
+		);
+	}
+
+	/**
+	 * Section "Widerruf und Google-Tags" (v1.5.0, ADR-49). Passive.
+	 *
+	 * @param array $fetch Result of fetch_html().
+	 * @return void
+	 */
+	private static function render_consent_checks_section( $fetch ) {
+		if ( empty( $fetch['ok'] ) ) {
+			return;
+		}
+
+		$options = Macs_Cookie_Banner::get_options();
+		$checks  = self::consent_checks( $fetch['body'], $options['google_tag_category'] );
+		$names   = array(
+			'statistics' => __( 'Statistik', 'macs-cookie-banner' ),
+			'marketing'  => __( 'Marketing', 'macs-cookie-banner' ),
+			'both'       => __( 'Statistik und Marketing', 'macs-cookie-banner' ),
+		);
+		?>
+		<h2><?php echo esc_html__( 'Widerruf und Google-Tags', 'macs-cookie-banner' ); ?></h2>
+		<table class="widefat striped">
+			<thead>
+				<tr>
+					<th scope="col"><?php echo esc_html__( 'Status', 'macs-cookie-banner' ); ?></th>
+					<th scope="col"><?php echo esc_html__( 'Prüfung', 'macs-cookie-banner' ); ?></th>
+					<th scope="col"><?php echo esc_html__( 'Befund', 'macs-cookie-banner' ); ?></th>
+				</tr>
+			</thead>
+			<tbody>
+				<tr>
+					<td><strong><?php echo $checks['footer_link'] ? esc_html__( 'OK', 'macs-cookie-banner' ) : esc_html__( 'WARNUNG', 'macs-cookie-banner' ); ?></strong></td>
+					<td><?php echo esc_html__( 'Link «Cookie-Einstellungen» (z. B. Fusszeile)', 'macs-cookie-banner' ); ?></td>
+					<td><?php echo $checks['footer_link'] ? esc_html__( 'Gefunden. Der Widerruf ist auch ohne das Cookie-Symbol erreichbar.', 'macs-cookie-banner' ) : esc_html__( 'Kein Link gefunden. Empfehlung: in der Fusszeile <a href="#cookie-settings" data-lscc-open-consent-settings>Cookie-Einstellungen</a> oder den Shortcode [simple_cookie_settings] einfügen. Das Cookie-Symbol ruht am Seitenende kurz; der Link hält den Widerruf jederzeit erreichbar.', 'macs-cookie-banner' ); ?></td>
+				</tr>
+				<tr>
+					<td><strong><?php echo $checks['warn_google'] ? esc_html__( 'WARNUNG', 'macs-cookie-banner' ) : esc_html__( 'OK', 'macs-cookie-banner' ); ?></strong></td>
+					<td><?php echo esc_html__( 'Google Ads (AW-) / Google-Tag (GT-)', 'macs-cookie-banner' ); ?></td>
+					<td>
+						<?php
+						if ( empty( $checks['ids'] ) ) {
+							echo esc_html__( 'Keine AW- oder GT-Kennung auf der Startseite gefunden.', 'macs-cookie-banner' );
+						} elseif ( $checks['warn_google'] ) {
+							echo esc_html( sprintf( /* translators: %s: tag ids. */ __( 'Gefunden: %s. GTM/Google-Tag laden derzeit schon mit «Statistik»; enthalten sie Werbe-Tags, sendet Google bei «nur Statistik» Werbeaufrufe. Empfehlung: Einstellung «GTM und Google-Tag laden mit Zustimmung zu» auf «Statistik und Marketing».', 'macs-cookie-banner' ), implode( ', ', $checks['ids'] ) ) );
+						} else {
+							echo esc_html( sprintf( /* translators: 1: tag ids, 2: category. */ __( 'Gefunden: %1$s. GTM/Google-Tag laden mit «%2$s».', 'macs-cookie-banner' ), implode( ', ', $checks['ids'] ), $names[ $options['google_tag_category'] ] ) );
+						}
+						?>
+					</td>
+				</tr>
+				<tr>
+					<td><strong><?php echo $options['google_consent_mode'] ? esc_html__( 'OK', 'macs-cookie-banner' ) : esc_html__( 'INFO', 'macs-cookie-banner' ); ?></strong></td>
+					<td><?php echo esc_html__( 'Google Consent Mode v2', 'macs-cookie-banner' ); ?></td>
+					<td><?php echo $options['google_consent_mode'] ? esc_html__( 'Aktiv: Standardwerte «denied» im <head>, Update bei jeder Wahl.', 'macs-cookie-banner' ) : esc_html__( 'Ausgeschaltet.', 'macs-cookie-banner' ); ?></td>
+				</tr>
+			</tbody>
+		</table>
 		<?php
 	}
 

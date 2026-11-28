@@ -13,6 +13,10 @@
 	var reopenDismissed = false;
 	// v1.4.0 (ADR-48): controller of the "rest at the page end" behaviour, or null.
 	var reopenRest = null;
+	// v1.5.0 (ADR-49): banner shown without stored consent on this page view /
+	// a decision was made (for the "closed without decision" counter).
+	var bannerShownUndecided = false;
+	var bannerDecided = false;
 	var allowedCategories = ['necessary', 'statistics', 'marketing', 'external_media'];
 	var categories = Array.isArray(settings.categories) ? settings.categories.filter(isAllowedCategory) : allowedCategories.slice();
 
@@ -236,6 +240,72 @@
 		}
 
 		return hasOwn(consent.categories, category) && Boolean(consent.categories[category]);
+	}
+
+	// v1.5.0 (ADR-49): a gated script may need several categories at once
+	// (data-cookie-category="statistics marketing", e.g. GTM set to "both").
+	function consentAllowsAll(categoryList) {
+		var list = String(categoryList).split(/\s+/).filter(Boolean);
+
+		return list.length > 0 && list.every(consentAllows);
+	}
+
+	// v1.5.0 (ADR-49): Google Consent Mode v2 - the defaults are set in <head>
+	// (render_consent_mode); every decision is sent as consent update BEFORE
+	// any gated script is activated.
+	function updateConsentMode(consent) {
+		if (!settings.consentMode || typeof window.gtag !== 'function' || !consent || !consent.categories) {
+			return;
+		}
+
+		var analytics = consent.categories.statistics ? 'granted' : 'denied';
+		var ads = consent.categories.marketing ? 'granted' : 'denied';
+
+		try {
+			window.gtag('consent', 'update', {
+				analytics_storage: analytics,
+				ad_storage: ads,
+				ad_user_data: ads,
+				ad_personalization: ads
+			});
+		} catch (error) {
+			/* ignore */
+		}
+	}
+
+	// v1.5.0 (ADR-49): anonymous daily counters - only the kind of decision
+	// (and which categories in a custom selection) is sent, nothing else.
+	function sendConsentStat(choice, cats) {
+		if (!settings.statsUrl || !window.navigator || typeof window.navigator.sendBeacon !== 'function' || typeof window.FormData !== 'function') {
+			return;
+		}
+
+		try {
+			var data = new window.FormData();
+			data.append('action', 'mcb_consent_stat');
+			data.append('choice', choice);
+			data.append('cats', cats || '');
+			window.navigator.sendBeacon(settings.statsUrl, data);
+		} catch (error) {
+			/* ignore */
+		}
+	}
+
+	function reportDecision(consent) {
+		var optional = categories.filter(function (category) {
+			return category !== 'necessary';
+		});
+		var granted = optional.filter(function (category) {
+			return Boolean(consent.categories[category]);
+		});
+
+		if (granted.length === optional.length) {
+			sendConsentStat('all', '');
+		} else if (granted.length === 0) {
+			sendConsentStat('necessary', '');
+		} else {
+			sendConsentStat('custom', granted.join(','));
+		}
 	}
 
 	function revokedCategories(previous, next) {
@@ -477,7 +547,7 @@
 			var script = blockedScripts[index];
 			var category = script.getAttribute('data-cookie-category');
 
-			if (!category || !consentAllows(category)) {
+			if (!category || !consentAllowsAll(category)) {
 				activateNext(index + 1);
 				return;
 			}
@@ -874,6 +944,10 @@
 		// panel never drift apart.
 		updateInputs(root, consent);
 		updateQuickButtons(root);
+		bannerDecided = true;
+		reportDecision(saved);
+		// v1.5.0 (ADR-49): consent update first, then (below) activate scripts.
+		updateConsentMode(saved);
 
 		if (revoked.length) {
 			// v1.0.8 (ADR-42): withdrawal must take effect immediately. Stop the
@@ -1394,6 +1468,16 @@
 
 		syncMediaComponents();
 		setBannerVisible(root, reopenButton, true, false);
+
+		// v1.5.0 (ADR-49): banner shown without any stored consent - if the page
+		// is left without a decision, count one "closed without decision".
+		bannerShownUndecided = true;
+		window.addEventListener('pagehide', function () {
+			if (bannerShownUndecided && !bannerDecided) {
+				bannerShownUndecided = false;
+				sendConsentStat('dismissed', '');
+			}
+		});
 	}
 
 	if (document.readyState === 'loading') {

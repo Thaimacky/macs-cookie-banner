@@ -300,7 +300,7 @@ final class Macs_Cookie_Banner_Google_Tracking_Shield {
 				continue;
 			}
 
-			$category = Macs_Cookie_Banner_Codes::vendor_default_category( $vendor );
+			$category = self::category_for( $vendor );
 
 			// v1.0.8 (ADR-41): WP_HTML_Tag_Processor serialises newly added
 			// attributes in alphabetical order, so a data-cookie-type attribute
@@ -362,6 +362,12 @@ final class Macs_Cookie_Banner_Google_Tracking_Shield {
 			return $m[0]; // External - Layer A's job.
 		}
 
+		// v1.5.0 (ADR-49): the plugin's own Consent Mode defaults contain gtag()
+		// but must run unblocked before every Google tag.
+		if ( preg_match( '/\bdata-mcb-consent-mode\b/i', $attrs ) ) {
+			return $m[0];
+		}
+
 		if ( preg_match( '/\btype\s*=\s*("|\')(.*?)\1/i', $attrs, $tm ) ) {
 			$type = strtolower( trim( $tm[2] ) );
 
@@ -380,12 +386,39 @@ final class Macs_Cookie_Banner_Google_Tracking_Shield {
 			return $m[0];
 		}
 
-		$category = Macs_Cookie_Banner_Codes::vendor_default_category( $vendor );
+		$category = self::category_for( $vendor );
 
 		// Reuse the existing, already-shipped rewrite - identical output
 		// shape to every Consent-Code-Manager snippet, so the unmodified
 		// banner.js reactivation mechanic applies unchanged.
 		return Macs_Cookie_Banner_Codes::transform_snippet( $m[0], $category );
+	}
+
+	/**
+	 * Consent category for a classified vendor (v1.5.0, ADR-49).
+	 *
+	 * GA4/Google tag (G-, GT-) and GTM follow the per-site setting
+	 * google_tag_category: statistics (default, as before), marketing, or both
+	 * ("statistics marketing" - banner.js then requires both). Google Ads
+	 * (AW-) and every other vendor keep their fixed category.
+	 *
+	 * @param string $vendor Vendor key.
+	 * @return string Category or space-separated categories.
+	 */
+	public static function category_for( $vendor ) {
+		if ( in_array( $vendor, array( 'ga4', 'gtm' ), true ) ) {
+			$options = Macs_Cookie_Banner::get_options();
+			$choice  = isset( $options['google_tag_category'] ) ? $options['google_tag_category'] : 'statistics';
+
+			if ( 'marketing' === $choice ) {
+				return 'marketing';
+			}
+			if ( 'both' === $choice ) {
+				return 'statistics marketing';
+			}
+		}
+
+		return Macs_Cookie_Banner_Codes::vendor_default_category( $vendor );
 	}
 
 	/**

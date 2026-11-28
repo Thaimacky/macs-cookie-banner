@@ -66,7 +66,26 @@ final class Macs_Cookie_Banner_Wp_Rocket_Compat {
 		'(.*).mcb-reopen-rest(.*)',
 		'(.*).mcb-reopen-back(.*)',
 		'(.*)data-mcb-rest-with(.*)',
+		// v1.5.0 (ADR-49): proven on live sites - a stale Used CSS without .lscc
+		// left the whole banner unstyled, and states created only by JS
+		// (.lscc-media, .lscc-yotu-consent, html.mcb-...) were missing. Keep every
+		// plugin selector; the whole banner.css file is added in safelist().
+		'.lscc(.*)',
+		'.mcb-(.*)',
+		'(.*).lscc(.*)',
+		'(.*).mcb-(.*)',
 	);
+
+	/**
+	 * v1.5.0 (ADR-49): pattern that keeps the Consent Mode defaults script out
+	 * of Delay JS (it must run before every Google tag).
+	 */
+	const CONSENT_MODE_PATTERN = 'mcb-consent-mode';
+
+	/**
+	 * v1.5.0 (ADR-49): stamp of the one-time Used CSS rebuild per version.
+	 */
+	const RUCSS_STAMP = 'mcb_rucss_cleaned_version';
 
 	/**
 	 * Register the filters. The RUCSS safelist is also needed outside the
@@ -79,6 +98,7 @@ final class Macs_Cookie_Banner_Wp_Rocket_Compat {
 		add_filter( 'rocket_rucss_safelist', array( __CLASS__, 'safelist_runtime_classes' ) );
 
 		if ( is_admin() ) {
+			add_action( 'admin_init', array( __CLASS__, 'maybe_rebuild_used_css' ), 20 );
 			return;
 		}
 
@@ -95,13 +115,59 @@ final class Macs_Cookie_Banner_Wp_Rocket_Compat {
 	public static function safelist_runtime_classes( $safelist ) {
 		$safelist = is_array( $safelist ) ? $safelist : array();
 
-		foreach ( self::RUCSS_SAFELIST as $pattern ) {
+		$entries = self::RUCSS_SAFELIST;
+
+		// v1.5.0 (ADR-49): the whole stylesheet as a file entry (WP Rocket
+		// safelist accepts CSS file paths), as site-relative path and full URL.
+		if ( defined( 'MCB_PLUGIN_URL' ) ) {
+			$url  = MCB_PLUGIN_URL . 'assets/css/banner.css';
+			$path = (string) wp_parse_url( $url, PHP_URL_PATH );
+			if ( '' !== $path ) {
+				$entries[] = $path;
+			}
+			$entries[] = $url;
+		}
+
+		foreach ( $entries as $pattern ) {
 			if ( ! in_array( $pattern, $safelist, true ) ) {
 				$safelist[] = $pattern;
 			}
 		}
 
 		return $safelist;
+	}
+
+	/**
+	 * v1.5.0 (ADR-49): once per plugin version, let WP Rocket rebuild its Used
+	 * CSS (stale Used CSS without the banner rules was proven on live sites).
+	 * Uses WP Rocket's own "Clear Used CSS" path (filter rocket_saas_clean_all,
+	 * handler needs the capability rocket_remove_unused_css, so this runs in an
+	 * admin request of such a user). Saves no WP Rocket setting. Without WP
+	 * Rocket or with Remove Unused CSS off it only stamps.
+	 *
+	 * @return void
+	 */
+	public static function maybe_rebuild_used_css() {
+		if ( (string) get_option( self::RUCSS_STAMP, '' ) === (string) MCB_VERSION ) {
+			return;
+		}
+
+		if ( ! defined( 'WP_ROCKET_VERSION' ) || ! has_filter( 'rocket_saas_clean_all' ) ) {
+			update_option( self::RUCSS_STAMP, MCB_VERSION, false );
+			return;
+		}
+
+		if ( ! current_user_can( 'rocket_remove_unused_css' ) ) {
+			return; // Try again in the next admin request of a capable user.
+		}
+
+		$result = apply_filters( 'rocket_saas_clean_all', array() );
+
+		if ( is_array( $result ) && isset( $result['status'] ) && 'die' === $result['status'] ) {
+			return;
+		}
+
+		update_option( self::RUCSS_STAMP, MCB_VERSION, false );
 	}
 
 	/**
@@ -113,8 +179,10 @@ final class Macs_Cookie_Banner_Wp_Rocket_Compat {
 	public static function exclude_gated_scripts( $exclusions ) {
 		$exclusions = is_array( $exclusions ) ? $exclusions : array();
 
-		if ( ! in_array( self::GATED_PATTERN, $exclusions, true ) ) {
-			$exclusions[] = self::GATED_PATTERN;
+		foreach ( array( self::GATED_PATTERN, self::CONSENT_MODE_PATTERN ) as $pattern ) {
+			if ( ! in_array( $pattern, $exclusions, true ) ) {
+				$exclusions[] = $pattern;
+			}
 		}
 
 		return $exclusions;

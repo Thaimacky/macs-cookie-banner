@@ -67,6 +67,11 @@ final class Macs_Cookie_Banner {
 	public static function init() {
 		self::maybe_migrate_google_shield();
 		self::maybe_migrate_pys_gating();
+		self::maybe_migrate_reopen_icon();
+
+		// v1.5.0 (ADR-49): Google Consent Mode v2 defaults in <head>, before
+		// every Google tag (priority far ahead of enqueued/hard-coded tags).
+		add_action( 'wp_head', array( __CLASS__, 'render_consent_mode' ), -1000 );
 
 		// v1.0.9 (ADR-43): purge page caches after updates/settings changes.
 		require_once MCB_PLUGIN_DIR . 'includes/cache-purge.php';
@@ -117,6 +122,10 @@ final class Macs_Cookie_Banner {
 		// list, disclose. Never blocks or gates anything.
 		require_once MCB_PLUGIN_DIR . 'includes/infra-services.php';
 		Macs_Cookie_Banner_Infra_Services::init();
+
+		// v1.5.0 (ADR-49): anonymous daily consent counts (no IP, no ID).
+		require_once MCB_PLUGIN_DIR . 'includes/consent-stats.php';
+		Macs_Cookie_Banner_Consent_Stats::init();
 
 		require_once MCB_PLUGIN_DIR . 'includes/updater.php';
 		Macs_Cookie_Banner_Updater::init();
@@ -176,7 +185,8 @@ final class Macs_Cookie_Banner {
 			'reopen_compact_threshold' => 100,
 			'reopen_compact_selector'  => '',
 			'reopen_compact_shape'     => 'round',
-			'reopen_compact_size'      => 48,
+			// v1.5.0 (ADR-49): 44 px = small, still the minimum click target.
+			'reopen_compact_size'      => 44,
 			'reopen_compact_expand'    => true,
 			'reopen_show_icon'         => false,
 			// v1.3.0 (ADR-47): display variant icon | full | hero. When the key is
@@ -192,6 +202,13 @@ final class Macs_Cookie_Banner {
 			'reopen_rest'              => true,
 			'reopen_rest_delay'        => 5,
 			'reopen_rest_with'         => '#toTop',
+			// v1.5.0 (ADR-49): Google Consent Mode v2 (default denied in <head>,
+			// update on every decision), which consent GTM / Google tags
+			// (GTM-, GT-, G-) need - statistics (as before) | marketing | both -
+			// and anonymous daily consent counts.
+			'google_consent_mode'      => true,
+			'google_tag_category'      => 'statistics',
+			'consent_stats'            => true,
 			'show_legal_links'       => true,
 			'privacy_url_override'   => '',
 			'imprint_url_override'   => '',
@@ -367,6 +384,86 @@ final class Macs_Cookie_Banner {
 
 		update_option( self::OPTION_NAME, self::sanitize_options( $options ) );
 		update_option( 'mcb_pys_gating_migrated', MCB_VERSION );
+	}
+
+	/**
+	 * One-time migration of the reopen button to the cookie icon (v1.5.0,
+	 * ADR-49) - explicitly ordered exception to ADR-27 (Marcel, 2026-11-28).
+	 *
+	 * Every existing install whose display variant was never saved (no
+	 * reopen_style stored, i.e. set up before 1.3.0 or never saved since) is
+	 * switched to "icon" exactly once. A variant saved since 1.3.0 counts as
+	 * an explicit choice and stays. Version stamp mcb_reopen_icon_migrated;
+	 * a later change in the settings is never overridden again.
+	 *
+	 * @return void
+	 */
+	private static function maybe_migrate_reopen_icon() {
+		if ( '' !== (string) get_option( 'mcb_reopen_icon_migrated', '' ) ) {
+			return;
+		}
+
+		$stored = get_option( self::OPTION_NAME, false );
+
+		if ( is_array( $stored ) && ! empty( $stored ) && ! array_key_exists( 'reopen_style', $stored ) ) {
+			$options                 = self::sanitize_options( $stored );
+			$options['reopen_style'] = 'icon';
+			update_option( self::OPTION_NAME, self::sanitize_options( $options ) );
+			// Shown once on the settings page until the settings are saved.
+			update_option( 'mcb_reopen_icon_notice', '1', false );
+		}
+
+		// Brand-new installs: on_activate() seeds reopen_style = icon. Only stamp.
+		update_option( 'mcb_reopen_icon_migrated', MCB_VERSION );
+	}
+
+	/**
+	 * Google Consent Mode v2 (v1.5.0, ADR-49): consent defaults in <head>.
+	 *
+	 * Runs at wp_head priority -1000, i.e. before enqueued, plugin and theme
+	 * Google tags. Everything is denied by default; a stored, still valid
+	 * decision is applied at once (consent update) - same cookie/localStorage
+	 * as banner.js. The script is marked so that no optimiser delays or
+	 * defers it (WP Rocket exclusion in wp-rocket-compat.php, Cloudflare
+	 * Rocket Loader, LiteSpeed/Autoptimize) and the Google Tracking Shield
+	 * leaves it alone (data-mcb-consent-mode).
+	 *
+	 * @return void
+	 */
+	public static function render_consent_mode() {
+		if ( is_admin() || ( function_exists( 'is_feed' ) && is_feed() ) ) {
+			return;
+		}
+
+		$options = self::get_options();
+
+		if ( empty( $options['google_consent_mode'] ) ) {
+			return;
+		}
+
+		$config = wp_json_encode(
+			array(
+				'n' => self::COOKIE_NAME,
+				'v' => (string) MCB_CONSENT_VERSION,
+				'd' => (int) $options['consent_lifetime_days'],
+			)
+		);
+
+		$js = '(function(c){'
+			. 'window.dataLayer=window.dataLayer||[];'
+			. 'window.gtag=window.gtag||function(){window.dataLayer.push(arguments);};'
+			. "gtag('consent','default',{ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied',analytics_storage:'denied',wait_for_update:500});"
+			. 'function ok(s){try{var o=JSON.parse(s);if(!o||String(o.version)!==c.v||!o.categories){return null;}var t=Date.now();'
+			. 'if(o.expiresAt&&Date.parse(o.expiresAt)<t){return null;}'
+			. 'if(o.createdAt&&Date.parse(o.createdAt)+c.d*864e5<t){return null;}return o.categories;}catch(e){return null;}}'
+			. 'var k=null;try{k=ok(window.localStorage.getItem(c.n));}catch(e){}'
+			. "if(!k){var m=document.cookie.match(new RegExp('(?:^|; )'+c.n+'=([^;]*)'));if(m){try{k=ok(decodeURIComponent(m[1]));}catch(e){}}}"
+			. "if(k){var s=k.statistics?'granted':'denied',a=k.marketing?'granted':'denied';"
+			. "gtag('consent','update',{analytics_storage:s,ad_storage:a,ad_user_data:a,ad_personalization:a});}"
+			. '})(' . $config . ');';
+
+		// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static code + wp_json_encode().
+		echo '<script id="mcb-consent-mode" data-mcb-consent-mode data-cfasync="false" data-no-optimize="1" data-no-defer="1" data-no-minify="1" data-pagespeed-no-defer>' . $js . "</script>\n";
 	}
 
 	/**
@@ -557,6 +654,8 @@ final class Macs_Cookie_Banner {
 			'google_tracking_shield',
 			'pys_consent_gating',
 			'reopen_rest',
+			'google_consent_mode',
+			'consent_stats',
 			'reopen_compact',
 			'reopen_compact_expand',
 			'reopen_show_icon',
@@ -655,6 +754,11 @@ final class Macs_Cookie_Banner {
 				'classic',
 				'modern',
 				'premium',
+			),
+			'google_tag_category'  => array(
+				'statistics',
+				'marketing',
+				'both',
 			),
 			'reopen_compact_shape' => array(
 				'round',
@@ -924,6 +1028,10 @@ final class Macs_Cookie_Banner {
 					'marketing',
 					'external_media',
 				),
+				// v1.5.0 (ADR-49): consent update on every decision; anonymous
+				// daily consent counts (empty URL = counting off).
+				'consentMode'    => (bool) $options['google_consent_mode'],
+				'statsUrl'       => $options['consent_stats'] ? admin_url( 'admin-ajax.php' ) : '',
 			)
 		);
 	}
@@ -1364,7 +1472,7 @@ final class Macs_Cookie_Banner {
 			$reopen_classes[] = 'lscc-reopen--compact';
 		}
 		?>
-		<button type="button" class="<?php echo esc_attr( implode( ' ', $reopen_classes ) ); ?>" style="<?php echo esc_attr( $style ); ?>" data-lscc-reopen data-lscc-open-consent-settings aria-controls="lscc-root" aria-label="<?php echo esc_attr( $reopen_text ); ?>" data-position="<?php echo esc_attr( $options['reopen_position'] ); ?>" data-style="<?php echo esc_attr( $reopen_variant ); ?>"<?php if ( 'hero' === $reopen_variant ) : ?> data-compact="1" data-compact-threshold="<?php echo esc_attr( (string) (int) $options['reopen_compact_threshold'] ); ?>" data-compact-selector="<?php echo esc_attr( $options['reopen_compact_selector'] ); ?>" data-compact-auto="<?php echo $options['reopen_hero_auto'] ? '1' : '0'; ?>" data-compact-expand="<?php echo $options['reopen_compact_expand'] ? '1' : '0'; ?>"<?php endif; ?><?php if ( $options['reopen_rest'] && 'hidden' !== $options['reopen_position'] ) : ?> data-rest="1" data-rest-delay="<?php echo esc_attr( (string) (int) $options['reopen_rest_delay'] ); ?>" data-rest-with="<?php echo esc_attr( $options['reopen_rest_with'] ); ?>"<?php endif; ?> hidden>
+		<button type="button" class="<?php echo esc_attr( implode( ' ', $reopen_classes ) ); ?>" style="<?php echo esc_attr( $style ); ?>" data-lscc-reopen data-lscc-open-consent-settings aria-controls="lscc-root" aria-label="<?php echo esc_attr( $reopen_text ); ?>" data-lscc-tooltip="<?php echo esc_attr( $reopen_text ); ?>" data-position="<?php echo esc_attr( $options['reopen_position'] ); ?>" data-style="<?php echo esc_attr( $reopen_variant ); ?>"<?php if ( 'hero' === $reopen_variant ) : ?> data-compact="1" data-compact-threshold="<?php echo esc_attr( (string) (int) $options['reopen_compact_threshold'] ); ?>" data-compact-selector="<?php echo esc_attr( $options['reopen_compact_selector'] ); ?>" data-compact-auto="<?php echo $options['reopen_hero_auto'] ? '1' : '0'; ?>" data-compact-expand="<?php echo $options['reopen_compact_expand'] ? '1' : '0'; ?>"<?php endif; ?><?php if ( $options['reopen_rest'] && 'hidden' !== $options['reopen_position'] ) : ?> data-rest="1" data-rest-delay="<?php echo esc_attr( (string) (int) $options['reopen_rest_delay'] ); ?>" data-rest-with="<?php echo esc_attr( $options['reopen_rest_with'] ); ?>"<?php endif; ?> hidden>
 			<svg class="lscc-reopen__icon" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path fill="currentColor" fill-rule="evenodd" d="M12 2a10 10 0 1 0 10 10 4 4 0 0 1-5-5 4 4 0 0 1-5-5Zm-5 7.5a1.5 1.5 0 1 0 3 0 1.5 1.5 0 1 0-3 0Zm5.5 5a1.5 1.5 0 1 0 3 0 1.5 1.5 0 1 0-3 0Zm-5 1.5a1 1 0 1 0 2 0 1 1 0 1 0-2 0Zm4.5-6.5a1 1 0 1 0 2 0 1 1 0 1 0-2 0Z"/></svg>
 			<span class="lscc-reopen__label"><?php echo esc_html( $reopen_text ); ?></span>
 			<span class="lscc-reopen-dismiss" data-lscc-reopen-dismiss role="button" tabindex="-1" aria-label="<?php echo esc_attr__( 'Cookie-Einstellungen-Button ausblenden', 'macs-cookie-banner' ); ?>">&times;</span>
