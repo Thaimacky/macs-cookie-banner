@@ -201,6 +201,22 @@ Empfehlung: Damit der Widerruf jederzeit ohne den schwebenden Button erreichbar 
 <a href="#cookie-settings" data-lscc-open-consent-settings>Cookie-Einstellungen</a>
 ```
 
+**Cookie-Symbol (ab v1.5.0):** Standard auf allen Websites ist ein kleines, rundes Cookie-Symbol (44 px) mit Tooltip «Cookie-Einstellungen», per Tastatur erreichbar. Beim Update auf 1.5.0 werden bestehende Websites einmalig umgestellt, ausser die Darstellung wurde seit 1.3.0 gespeichert. Das Symbol liegt unter Menüs, Chat-Fenstern und «Nach oben»-Pfeilen des Themes.
+
+## Google Consent Mode v2 und Google-Tags (ab v1.5.0)
+
+- Im `<head>` stehen vor allen Google-Tags die Standardwerte «denied» (Werbung und Statistik). Jede Wahl im Banner sendet zuerst ein Consent-Update, danach werden die gesperrten Skripte aktiviert. Das Skript wird von WP Rocket nicht verzögert.
+- «GTM und Google-Tag (GTM-, GT-, G-) laden mit Zustimmung zu»: Statistik (Standard) | Marketing | Statistik und Marketing. Enthält der GTM-Container Werbe-Tags, «Statistik und Marketing» wählen; der Datenschutz-Check weist darauf hin, wenn AW- oder GT- vorkommt.
+
+## Zustimmungsrate (ab v1.5.0)
+
+Das Plugin zählt anonym und nur als Tagessumme: alle akzeptiert, nur notwendige, eigene Auswahl (je Kategorie), ohne Entscheid geschlossen. Keine IP-Adresse, kein Cookie, keine Kennung; Aufbewahrung 13 Monate. Abruf:
+
+```
+wp mcb consent-stats --days=30
+wp mcb consent-stats --from=2026-11-01 --summary --format=json
+```
+
 ## Rechtliche Links im Banner
 
 Im Banner können optional Links zu Datenschutz und Impressum angezeigt werden.

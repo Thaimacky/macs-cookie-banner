@@ -8,6 +8,42 @@ Das Format orientiert sich an "Keep a Changelog". Die Versionierung folgt semant
 - `MINOR` fuer neue Features
 - `MAJOR` fuer Architektur- oder Kompatibilitaetsaenderungen
 
+## 1.5.0 - 2026-11-29
+
+**Cookie-Symbol auf allen Websites, Google Consent Mode v2, Kategorie für GTM/Google-Tags, anonyme Zustimmungsrate, WP-Rocket-Korrektur (ADR-49).**
+
+### 1. Wiederöffnen-Knopf als Cookie-Symbol
+
+- Der Knopf «Cookie-Einstellungen» ist jetzt standardmässig ein kleines, rundes Cookie-Symbol (44 × 44 px, Position links/rechts wie bisher einstellbar).
+- **Bestehende Websites:** beim Update einmalig auf das Symbol umgestellt — ausser die Darstellung wurde seit 1.3.0 ausdrücklich gespeichert (diese Wahl bleibt). Ausdrückliche, einmalige Ausnahme von ADR-27 (Entscheid Marcel vom 2026-11-28). Die Einstellungsseite meldet die Umstellung einmal.
+- Barrierefrei: `aria-label` «Cookie-Einstellungen» (DE/EN/FR), per Tastatur erreichbar, sichtbarer Fokus, Tooltip «Cookie-Einstellungen» beim Darüberfahren und bei Tastaturfokus. Kontrast mit der Standardfarbe: Symbol zu hellem Hintergrund 4,7:1, zu dunklem 3,8:1, Cookie zu Symbol 4,7:1.
+- Liegt jetzt unter typischen Theme-Overlays (Ebene 9990): Handy-Menüs, Chat-Fenster und Avadas «Nach oben»-Pfeil decken das Symbol ab, nicht umgekehrt.
+- Das Ruhen am Seitenende (1.4.0) bleibt: zulässig, weil der Widerruf jederzeit einfach möglich bleibt (Symbol kommt bei jeder Aktivität zurück, dazu der Fusszeilen-Link). Der Datenschutz-Check prüft neu, ob ein Link «Cookie-Einstellungen» vorhanden ist.
+
+### 2. WP Rocket «Remove Unused CSS»
+
+- Safelist enthält jetzt die ganze Datei `banner.css` sowie `.lscc(.*)` und `.mcb-(.*)` (behebt ungestaltete Banner und fehlende Zustände wie `.lscc-media`, `.lscc-yotu-consent`, `html.mcb-reopen-…`).
+- Beim Update einmal das Used CSS von WP Rocket neu berechnen lassen (WP Rockets eigener Weg «Clear Used CSS», Filter `rocket_saas_clean_all`; läuft beim nächsten Admin-Aufruf eines Administrators). Es wird keine WP-Rocket-Einstellung gespeichert.
+
+### 3. Google Consent Mode v2 und Kategorie für GTM/Google-Tags
+
+- Im `<head>` vor allen Google-Tags: `gtag('consent','default')` mit `ad_storage`, `ad_user_data`, `ad_personalization`, `analytics_storage` = denied, `wait_for_update` 500. Bei gespeicherter Wahl sofort `consent update`; bei jeder Zustimmung zuerst `consent update`, dann werden die gesperrten Skripte aktiviert. Das Skript wird von WP Rocket nicht verzögert (eigene Ausnahme) und vom Tracking-Schutz nie gesperrt. Abschaltbar.
+- Neue Einstellung «GTM und Google-Tag (GTM-, GT-, G-) laden mit Zustimmung zu»: Statistik (Standard, wie bisher) | Marketing | Statistik und Marketing (beides nötig). Google Ads (AW-) lädt weiterhin nur mit Marketing.
+- Datenschutz-Check: Warnung, wenn AW- oder GT- vorkommt und GTM/Google-Tag nur «Statistik» brauchen, mit Empfehlung «Statistik und Marketing».
+
+### 4. Zustimmungsrate zählen
+
+- Nur Tagessummen: alle akzeptiert / nur notwendige / eigene Auswahl (je Kategorie) / ohne Entscheid geschlossen. Keine IP-Adresse, kein Cookie, keine Kennung, keine URL. 13 Monate aufbewahrt, danach gelöscht. Abruf: `wp mcb consent-stats` (Tage, Zeitraum, Summe, Tabelle/CSV/JSON). Abschaltbar.
+
+### Unverändert
+
+- Consent-Speicherung, Widerruf-Logik, `MCB_CONSENT_VERSION`, Delay-JS-Ausschluss der gesperrten Skripte.
+- Version 1.4.0 → **1.5.0** (neue Funktionen → MINOR).
+
+### Rückweg
+
+- Release-ZIP 1.4.0 installieren (Hochladen, «Ersetzen») und Cache leeren. Die neuen Optionen und die Zähltabelle bleiben gespeichert und werden von 1.4.0 ignoriert; die auf «icon» umgestellte Darstellung zeigt 1.4.0 ebenfalls als Symbol.
+
 ## 1.4.0 - 2026-11-17
 
 **Neu: Schwebende Bedienelemente ruhen am Seitenende (ADR-48).** Ganz unten auf der Seite verdeckten der Cookie-Button und Avadas «Nach oben»-Pfeil auf Tablets und Laptops die Footer-Links «Datenschutz» und «Impressum». Ab 1.4.0 blenden sie dort nach einer Wartezeit ohne Aktivität aus, damit die Links frei sind, und erscheinen bei jeder Aktivität sofort wieder.

@@ -1,5 +1,19 @@
 # DEV LOG
 
+## 1.5.0 - 2026-11-29 (Cookie-Symbol für alle, Consent Mode v2, GTM-Kategorie, Zählung, RUCSS, ADR-49)
+
+**Auslöser:** Auftrag Marcel vom 2026-11-28 (neue-webseite.ch noch auf 1.1.1; RUCSS-Fehler auf neue-webseite.ch und v-smi; Werbeaufrufe bei «nur Statistik» auf zwei Kundensites, Auftrag A-2026-037). Stand vor Beginn: `main` = `13ab125` = Remote, sauber, `latest` = 1.4.0.
+
+**Rückfragen:** siehe ADR-49 (Ruhen behalten, falls rechtlich zulässig — EDÖB-Leitfaden Ziff. 3.12.7 und Art. 7 Abs. 3 DSGVO gelesen: zulässig mit Fusszeilen-Link; Migration nur ohne gespeicherte Wahl ab 1.3.0; GTM-Kategorie im Bestand «Statistik»).
+
+**Befunde während der Arbeit:**
+- `rocket_saas_clean_all` ist ein Filter, dessen Handler `current_user_can( 'rocket_remove_unused_css' )` prüft — darum im Admin-Kontext eines Administrators, mit Stempel erst nach Erfolg.
+- Die Inline-Regel des Tracking-Schutzes hätte das eigene Consent-Mode-Skript (enthält `gtag(`) gesperrt → Ausnahme per `data-mcb-consent-mode`.
+- Der eingebaute PHP-Server bedient nur eine Anfrage gleichzeitig; der Datenschutz-Check (holt die eigene Startseite) wurde deshalb per WP-CLI auf der echten Startseite geprüft.
+- Testanpassungen in älteren Suiten: Standardgrösse 48 → 44 px; der Pixelvergleich mit 1.1.1 weicht wegen der neuen Ebene (z-index 9990) um höchstens 1/255 in der Schattenkante ab.
+
+**Validierung:** siehe ADR-49 und `TESTPROTOKOLL_1.5.0.md`.
+
 ## 1.4.0 - Release-Status und Update-Test (2026-11-17)
 
 **Phase 2 laut Auftrag nach vollständig grüner Phase 1 ohne weitere Rückfrage.** Produktions-ZIP (`-Kind release`) aus `9189d78` byte-identisch mit `macs-cookie-banner-v1.4.0-test.zip` (Inhaltsprüfung bestanden, 148 Dateien). Tag `1.4.0` (annotiert, Objekt `73b13f8`) auf `9189d78`, gepusht auf den Remote mit URL `macs-cookie-banner.git`. GitHub-Release `1.4.0` veröffentlicht (kein Draft, kein Pre-Release), genau ein Asset `macs-cookie-banner.zip`, 325'800 Bytes, SHA-256 `70CA03C6CEC74666C4CB3C70D16D7BAC313923F067AD4A456FA73F685D56F829` — identisch mit dem öffentlich heruntergeladenen Asset. `/releases/latest` = `1.4.0`. Das Release enthält das nie separat veröffentlichte 1.3.0.

@@ -12,6 +12,17 @@ Der Plugin-Ordner ist auf jeder Website öffentlich per URL abrufbar. Ins ZIP ge
 
 **Status v1.1.1:** Release veröffentlicht und API-verifiziert (2026-11-10, Asset SHA-256 `0D187A59…4F165`, 148 Dateien, identisch mit dem Test-ZIP). Nach dem Update je Site prüfen: `/wp-content/plugins/macs-cookie-banner/DEV_LOG.md` liefert 404. Positivliste und harte Prüfung umgesetzt; Negativtest bestanden (Filter abgeschaltet → 24 Verstösse, ZIP gelöscht). Inhalt 1.1.1 = Inhalt 1.1.0 ohne die 24 Entwickler-Dateien.
 
+## Cookie-Symbol, Consent Mode v2, GTM-Kategorie, Zählung, RUCSS (ab v1.5.0, ADR-49)
+
+**Status: Phase 1 — Produktions-ZIP bereit zum Test. Kein Tag, kein Release.** Testprotokoll: `TESTPROTOKOLL_1.5.0.md`.
+
+**Nach dem Update je Website:**
+- [ ] Cookie-Symbol sichtbar (unten, 44 px), Tooltip beim Darüberfahren, überdeckt weder «Nach oben» noch Chat/Menü; sonst Offset/Position anpassen.
+- [ ] Fusszeilen-Link «Cookie-Einstellungen» vorhanden (Datenschutz-Check, Abschnitt «Widerruf und Google-Tags»).
+- [ ] Datenschutz-Check: bei WARNUNG zu AW-/GT- die Einstellung «GTM und Google-Tag laden mit Zustimmung zu» auf «Statistik und Marketing» stellen (z. B. oswald-sorge.ch, digitale-eigentuemerversammlung.ch).
+- [ ] WP Rocket mit «Remove Unused CSS»: einmal ins Backend einloggen (löst das Neuberechnen aus), Banner danach gestaltet.
+- [ ] `wp mcb consent-stats --days=7` liefert Zahlen.
+
 ## Schwebende Bedienelemente ruhen am Seitenende (ab v1.4.0, ADR-48)
 
 **Status: Release 1.4.0 veröffentlicht und API-verifiziert (2026-11-17, Asset SHA-256 `70CA03C6…F829`, identisch mit dem Test-ZIP, `/releases/latest` = 1.4.0). Update-Test 1.2.0 → 1.4.0 auf lokaler Testseite bestanden (gefunden, «jetzt aktualisieren», aktiv, Einstellungen erhalten, keine Fehler aus dem Plugin).**
