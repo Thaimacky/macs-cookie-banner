@@ -8,6 +8,14 @@ Das Format orientiert sich an "Keep a Changelog". Die Versionierung folgt semant
 - `MINOR` fuer neue Features
 - `MAJOR` fuer Architektur- oder Kompatibilitaetsaenderungen
 
+## 1.6.1 - 2026-12-19
+
+**Korrektur zu 1.6.0: kein Layout-Sprung bei Knopf-Position links (ADR-50, Nachtrag).**
+
+- Bei «unten links» und «oben links» wanderte das kleine «×» zum Ausblenden während der Verwandlung voll ↔ Keks-Symbol mit der rechten Kante des Knopfs mit (Layoutverschiebung bis 0,0004, nicht sichtbar). Es ist jetzt während der rund 200 ms ausgeblendet und erscheint danach wieder. CLS durch den Knopf 0 auf allen vier Positionen. Gefunden beim Update-Test von 1.6.0.
+- Sonst keine Änderung. Version 1.6.0 → **1.6.1** (Bugfix → PATCH).
+- Rückweg: Release 1.6.0 installieren.
+
 ## 1.6.0 - 2026-12-19
 
 **Knopf «Cookie-Einstellungen» beim Laden voll, beim Scrollen das Keks-Symbol: neuer Standard für alle Websites (ADR-50).** 1.5.0 wurde nie veröffentlicht; 1.6.0 enthält alles aus 1.5.0 (Consent Mode v2, GTM-Kategorie, Zustimmungsrate, WP-Rocket-Korrektur, siehe unten), ausser der 1.5.0-Umstellung auf das reine Symbol.

@@ -95,3 +95,33 @@ Der Delay-JS-Fall von WP Rocket wurde für 1.6.0 nicht neu durchgespielt: Consen
 
 - `tools/build-zip.ps1`: 149 Dateien, Inhaltsprüfung (Positivliste + Sperrliste) bestanden, `tests/` nicht enthalten.
 - `php -l` ohne Fehler, `node --check assets/js/banner.js` ohne Fehler.
+
+## 8. Update-Test nach der Veröffentlichung von 1.6.0 (2026-12-19)
+
+Lokale Testseite (keine Kunden- oder Live-Website). 1.4.0 aus dem GitHub-Release installiert, Darstellung «full» ausdrücklich gespeichert, eigener Titel, Position unten links, Abstand Y 40, eigene Farbe.
+
+| Prüfung | Ergebnis |
+|---|---|
+| Update unter «Aktualisierungen» gefunden («Aktualisieren Sie auf Version 1.6.0») | OK |
+| Plugin-Seite «jetzt aktualisieren» → «Aktualisiert!», Plugin aktiv, Version 1.6.0 | OK |
+| Nur `reopen_style` full → hero (+ `reopen_compact`), alle übrigen Optionen gleich | OK |
+| Stempel `mcb_reopen_hero_migrated` = 1.6.0, Hinweis «Neuer Standard (1.6.0)» | OK |
+| Frontend `banner.js?ver=1.6.0`, `data-style="hero"`; Consent-Test 15/15 | OK |
+| PHP-Meldungen aus dem Plugin, JS-Fehler im Admin | keine |
+| `DEV_LOG.md` im Plugin-Ordner per URL | 404 |
+| **CLS durch den Knopf bei Position unten links** | **bis 0,0004** (Quelle: das «×» während der Verwandlung) → 1.6.1 |
+
+## 9. Nachtrag 1.6.1
+
+Geprüft mit dem gebauten ZIP 1.6.1 (installiert per `wp plugin install … --force`).
+
+| Prüfung | Ergebnis |
+|---|---|
+| CLS durch den Knopf, je 6 Breiten: unten rechts / oben rechts / oben links / unten links | 0 / 0 / 0 / 0 |
+| Knopf-Test Standardposition (unten rechts), 49 Prüfungen | alle OK |
+| LCP, 16 Fälle | alle OK |
+| Einwilligung und Consent Mode v2, 15 Prüfungen | alle OK |
+| Umstellung, vier Installationen + spätere Wahl + Neuinstallation (Stempel = installierte Version) | alle OK |
+| Website mit 1.6.0 und danach ausdrücklich gewähltem «full» → 1.6.1 | bleibt «full», keine zweite Umstellung |
+
+Bei den Positionen oben und unten links meldet der Knopf-Test zusätzlich Überlappungen mit der Sticky-Kopfzeile bzw. dem Chat-Knopf der Testseite. Das ist eine Folge der gewählten Position auf dieser Testseite, nicht des Plugins.

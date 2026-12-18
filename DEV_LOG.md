@@ -1,5 +1,15 @@
 # DEV LOG
 
+## 1.6.1 - 2026-12-19 (Korrektur Layout-Sprung bei Position links)
+
+**Auslöser:** Befund im Update-Test von 1.6.0 (siehe unten): Bei Position «unten links» meldete die Prüfung CLS durch den Knopf bis 0,0004. Quelle laut `tests/browser/cls-sources.js`: `SPAN.lscc-reopen-dismiss` während der Verwandlung. Korrektur in `banner.css` (siehe ADR-50, Nachtrag), Version 1.6.1 als eigener Commit. Geprüft: CLS durch den Knopf 0 auf unten rechts, oben rechts, oben links, unten links (je 6 Breiten), Update-Test-Website.
+
+## 1.6.0 - Release-Status und Update-Test (2026-12-19)
+
+**Phase 2 nach Freigabe Marcel** (über die Sitzung WEBSITE OPS weitergeleitet und hier direkt bestätigt). Produktions-ZIP (`-Kind release`) aus `b0338af` byte-identisch mit `macs-cookie-banner-v1.6.0-test.zip`. Tag `1.6.0` (annotiert) auf `b0338af`, gepusht auf den Remote mit URL `macs-cookie-banner.git`. GitHub-Release `1.6.0` veröffentlicht (kein Draft, kein Pre-Release), genau ein Asset `macs-cookie-banner.zip`, 336'154 Bytes, SHA-256 laut API `1FE15F673BC22F0CC80B087116E4132FC1FF4932B1B847221E2C68036D3BB430`, identisch mit dem öffentlich heruntergeladenen Asset. `/releases/latest` = `1.6.0`. Das Release enthält das nie separat veröffentlichte 1.5.0.
+
+**Update-Test** auf der lokalen Testseite (WordPress 7.2, PHP 8.3, SQLite, de_CH; keine Kunden- oder Live-Website): 1.4.0 aus dem GitHub-Release installiert, Darstellung «full» ausdrücklich gespeichert, eigener Titel, Position unten links, Abstand Y 40, eigene Farbe. Ergebnis: Update unter «Aktualisierungen» gefunden; «jetzt aktualisieren» → «Aktualisiert!»; Plugin aktiv, 1.6.0; nur `reopen_style` full → hero (und `reopen_compact` mitgeführt), alle übrigen Optionen gleich; Stempel `mcb_reopen_hero_migrated` = 1.6.0; Hinweis «Neuer Standard (1.6.0)» sichtbar; Frontend `banner.js?ver=1.6.0`, `data-style="hero"`; Consent-Test 15/15; keine PHP-Meldung aus dem Plugin, keine JS-Fehler; `DEV_LOG.md` im Plugin-Ordner 404. **Befund:** CLS durch den Knopf bis 0,0004 bei Position links → 1.6.1.
+
 ## 1.6.0 - 2026-12-19 (Knopf voll beim Laden, nach 100 px Keks-Symbol, ADR-50)
 
 **Auslöser:** Auftrag Marcel vom 2026-12-18. Stand vor Beginn: `main` = `688fced` = Remote, sauber, `latest` = 1.4.0, 1.5.0 nie veröffentlicht → 1.6.0 enthält 1.5.0.

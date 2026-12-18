@@ -12,9 +12,19 @@ Der Plugin-Ordner ist auf jeder Website öffentlich per URL abrufbar. Ins ZIP ge
 
 **Status v1.1.1:** Release veröffentlicht und API-verifiziert (2026-11-10, Asset SHA-256 `0D187A59…4F165`, 148 Dateien, identisch mit dem Test-ZIP). Nach dem Update je Site prüfen: `/wp-content/plugins/macs-cookie-banner/DEV_LOG.md` liefert 404. Positivliste und harte Prüfung umgesetzt; Negativtest bestanden (Filter abgeschaltet → 24 Verstösse, ZIP gelöscht). Inhalt 1.1.1 = Inhalt 1.1.0 ohne die 24 Entwickler-Dateien.
 
+## Korrektur Layout-Sprung bei Position links (v1.6.1, ADR-50 Nachtrag)
+
+**Status: Phase 1 — Produktions-ZIP bereit zum Test. Kein Tag, kein Release.**
+
+**Lokal verifiziert (Agent):**
+- [x] CLS durch den Knopf 0 auf allen vier Positionen, je 6 Breiten.
+- [x] Übrige Prüfungen aus 1.6.0 unverändert grün (siehe `TESTPROTOKOLL_1.6.0.md`, Abschnitt 9).
+
+**Nach dem Update je Website:** wie 1.6.0.
+
 ## Knopf voll beim Laden, nach 100 px Keks-Symbol (ab v1.6.0, ADR-50)
 
-**Status: Phase 1 — Produktions-ZIP bereit zum Test. Kein Tag, kein Release.** Testprotokoll: `TESTPROTOKOLL_1.6.0.md`. Enthält das nie veröffentlichte 1.5.0 (Abschnitt unten gilt mit).
+**Status: Release 1.6.0 veröffentlicht und API-verifiziert (2026-12-19, Asset SHA-256 `1FE15F67…3BB430`, identisch mit dem Test-ZIP, `/releases/latest` = 1.6.0). Update-Test 1.4.0 → 1.6.0 auf lokaler Testseite bestanden; Befund CLS bei Position links → 1.6.1.** Testprotokoll: `TESTPROTOKOLL_1.6.0.md`. Enthält das nie veröffentlichte 1.5.0 (Abschnitt unten gilt mit).
 
 **Lokal verifiziert (Agent):**
 - [x] Umstellung mit vier Installationen («full», «icon», «hero», ohne): nur «full» → «hero», Stempel, zweiter Lauf ohne Änderung, spätere Wahl bleibt, Neuinstallation `hero`.
