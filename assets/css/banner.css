@@ -698,6 +698,13 @@
 	display: none;
 }
 
+/* v1.6.1 (ADR-50): the X sits at the top-right corner. On left positions it
+ * would travel with the right edge while the width morphs (layout shift);
+ * it is left out for the ~200 ms of the morph and reappears at the end. */
+.lscc-reopen--morph .lscc-reopen-dismiss {
+	display: none;
+}
+
 /* v1.5.0 (ADR-49): tooltip "Cookie-Einstellungen" for the icon on hover and
  * keyboard focus. Purely visual - the accessible name is the aria-label, so
  * screen readers do not read it twice. v1.6.0 (ADR-50): the text is the
