@@ -201,7 +201,7 @@ Empfehlung: Damit der Widerruf jederzeit ohne den schwebenden Button erreichbar 
 <a href="#cookie-settings" data-lscc-open-consent-settings>Cookie-Einstellungen</a>
 ```
 
-**Cookie-Symbol (ab v1.5.0):** Standard auf allen Websites ist ein kleines, rundes Cookie-Symbol (44 px) mit Tooltip «Cookie-Einstellungen», per Tastatur erreichbar. Beim Update auf 1.5.0 werden bestehende Websites einmalig umgestellt, ausser die Darstellung wurde seit 1.3.0 gespeichert. Das Symbol liegt unter Menüs, Chat-Fenstern und «Nach oben»-Pfeilen des Themes.
+**Voll beim Laden, Keks beim Scrollen (ab v1.6.0, Standard):** Beim Laden steht unten der Knopf «Cookie-Einstellungen» in voller Grösse; nach 100 px Scrollen wird daraus ein kleines, rundes Keks-Symbol (44 px) mit `aria-label` und Tooltip «Cookie-Einstellungen», ganz oben wieder der volle Knopf. Beim Darüberfahren und bei Tastaturfokus klappt der Text auf. Kein Layout-Sprung, Banner und Knopf sind nie das LCP-Element. Beim Update auf 1.6.0 wird «Immer vollständig anzeigen» einmalig auf diesen Standard umgestellt (Hinweis auf der Einstellungsseite); «Nur Cookie-Symbol» und alle übrigen Einstellungen bleiben, «Immer vollständig anzeigen» bleibt wählbar. Der Knopf liegt unter Menüs, Chat-Fenstern und «Nach oben»-Pfeilen des Themes.
 
 ## Google Consent Mode v2 und Google-Tags (ab v1.5.0)
 

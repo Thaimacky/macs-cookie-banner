@@ -1,5 +1,21 @@
 # DEV LOG
 
+## 1.6.0 - 2026-12-19 (Knopf voll beim Laden, nach 100 px Keks-Symbol, ADR-50)
+
+**Auslöser:** Auftrag Marcel vom 2026-12-18. Stand vor Beginn: `main` = `688fced` = Remote, sauber, `latest` = 1.4.0, 1.5.0 nie veröffentlicht → 1.6.0 enthält 1.5.0.
+
+**Rückfrage:** Wechsel immer nach 100 px oder erst nach dem Hero? → «Immer nach 100 px» (Avada `#toTop` erscheint ab 200 px Scrollweite, siehe ADR-50 Punkt 2).
+
+**Befunde während der Arbeit:**
+- Der Wechsel voll ↔ Keks erzeugte CLS 0,002–0,059 (Knopf rechts verankert, Breite ändert die linke Startecke). Lösung `direction: rtl` + gleiche Höhe; die letzte Verschiebung kam vom SVG (0,0012), erst die absolute Lage des Symbols an der verankerten Kante ergab 0. Messung pro Knoten mit `closest('.lscc-reopen')`, nicht nur über die Gesamtsumme.
+- Aufgeklappter Keks überlappte Avadas `#toTop` (Bildschirmfoto) → `html.mcb-reopen-peek` blendet die Ruhen-Mitläufer kurz aus.
+- Der Bannertext war auf dem Handy und auf textarmen Seiten das LCP-Element. Nur ein Einblenden ab Deckkraft exakt 0 per CSS-Animation/-Übergang nimmt ihn aus der Wertung; 10 ms genügen, auch mit 4-facher CPU-Drosselung.
+- TranslatePress übersetzt `aria-label`, aber kein eigenes Datenattribut → Tooltip liest jetzt `aria-label`.
+- TranslatePress legt die Wörterbuchtabellen erst beim Speichern der Einstellungen im Admin an; im Test per `check_table()` nachgeholt.
+- Das Temp-Verzeichnis (frühere Testumgebung) wurde von Windows geleert; die Testumgebung liegt jetzt dauerhaft ausserhalb des Repos, die Testskripte sind in `tests/` versioniert.
+
+**Validierung:** siehe ADR-50 und `TESTPROTOKOLL_1.6.0.md`.
+
 ## 1.5.0 - 2026-11-29 (Cookie-Symbol für alle, Consent Mode v2, GTM-Kategorie, Zählung, RUCSS, ADR-49)
 
 **Auslöser:** Auftrag Marcel vom 2026-11-28 (neue-webseite.ch noch auf 1.1.1; RUCSS-Fehler auf neue-webseite.ch und v-smi; Werbeaufrufe bei «nur Statistik» auf zwei Kundensites, Auftrag A-2026-037). Stand vor Beginn: `main` = `13ab125` = Remote, sauber, `latest` = 1.4.0.

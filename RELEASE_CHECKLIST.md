@@ -12,9 +12,26 @@ Der Plugin-Ordner ist auf jeder Website öffentlich per URL abrufbar. Ins ZIP ge
 
 **Status v1.1.1:** Release veröffentlicht und API-verifiziert (2026-11-10, Asset SHA-256 `0D187A59…4F165`, 148 Dateien, identisch mit dem Test-ZIP). Nach dem Update je Site prüfen: `/wp-content/plugins/macs-cookie-banner/DEV_LOG.md` liefert 404. Positivliste und harte Prüfung umgesetzt; Negativtest bestanden (Filter abgeschaltet → 24 Verstösse, ZIP gelöscht). Inhalt 1.1.1 = Inhalt 1.1.0 ohne die 24 Entwickler-Dateien.
 
+## Knopf voll beim Laden, nach 100 px Keks-Symbol (ab v1.6.0, ADR-50)
+
+**Status: Phase 1 — Produktions-ZIP bereit zum Test. Kein Tag, kein Release.** Testprotokoll: `TESTPROTOKOLL_1.6.0.md`. Enthält das nie veröffentlichte 1.5.0 (Abschnitt unten gilt mit).
+
+**Lokal verifiziert (Agent):**
+- [x] Umstellung mit vier Installationen («full», «icon», «hero», ohne): nur «full» → «hero», Stempel, zweiter Lauf ohne Änderung, spätere Wahl bleibt, Neuinstallation `hero`.
+- [x] 6 Breiten (320–1920): oben voll, nach 100 px Keks 44 × 44, oben wieder voll, keine Überlappung (Sticky-Kopf, Chat, «Nach oben»), Ruhen am Seitenende, CLS durch den Knopf 0; Tastatur, Enter, Hover.
+- [x] LCP: Banner und Knopf nie Kandidat (Desktop, Handy, CPU 1× und 4×).
+- [x] Sprachen: Polylang und TranslatePress echt, WPML per Stub (Text, `aria-label`, Tooltip).
+- [x] Einwilligung und Consent Mode v2 (eigener Test + `tools/consent-runtime-test.js` Desktop/Handy).
+
+**Nach dem Update je Website (website-ops, Website für Website):**
+- [ ] Oben voller Knopf, nach etwas Scrollen Keks-Symbol, ganz oben wieder voll; kein Überlappen mit «Nach oben», Chat, Sprachumschalter (sonst Position/Abstand anpassen).
+- [ ] Einstellungsseite zeigt einmal «Neuer Standard (1.6.0)» (nur Websites mit «Immer vollständig» oder ohne gespeicherte Darstellung).
+- [ ] WP Rocket mit «Remove Unused CSS»: einmal ins Backend einloggen (Neuberechnen), danach Knopf und Banner gestaltet.
+- [ ] Consent-Test: vor Zustimmung keine Anfrage an Google/Meta.
+
 ## Cookie-Symbol, Consent Mode v2, GTM-Kategorie, Zählung, RUCSS (ab v1.5.0, ADR-49)
 
-**Status: Phase 1 — Produktions-ZIP bereit zum Test. Kein Tag, kein Release.** Testprotokoll: `TESTPROTOKOLL_1.5.0.md`.
+**Status: nie veröffentlicht; Bestandteil von 1.6.0.** Die Umstellung auf das reine Cookie-Symbol ist durch ADR-50 ersetzt. Testprotokoll: `TESTPROTOKOLL_1.5.0.md`.
 
 **Nach dem Update je Website:**
 - [ ] Cookie-Symbol sichtbar (unten, 44 px), Tooltip beim Darüberfahren, überdeckt weder «Nach oben» noch Chat/Menü; sonst Offset/Position anpassen.

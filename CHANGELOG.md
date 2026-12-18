@@ -8,7 +8,49 @@ Das Format orientiert sich an "Keep a Changelog". Die Versionierung folgt semant
 - `MINOR` fuer neue Features
 - `MAJOR` fuer Architektur- oder Kompatibilitaetsaenderungen
 
-## 1.5.0 - 2026-11-29
+## 1.6.0 - 2026-12-19
+
+**Knopf «Cookie-Einstellungen» beim Laden voll, beim Scrollen das Keks-Symbol: neuer Standard für alle Websites (ADR-50).** 1.5.0 wurde nie veröffentlicht; 1.6.0 enthält alles aus 1.5.0 (Consent Mode v2, GTM-Kategorie, Zustimmungsrate, WP-Rocket-Korrektur, siehe unten), ausser der 1.5.0-Umstellung auf das reine Symbol.
+
+### Neuer Standard für den Knopf «Cookie-Einstellungen»
+
+- Entscheid Marcel vom 2026-12-18: Der volle Knopf unten ist auf vielen Websites zu dominant. Neu steht er beim Laden in voller Grösse; nach 100 px Scrollen wird er zum kleinen Keks-Symbol (44 × 44 px), ganz oben wieder voll. Beim Darüberfahren und bei Tastaturfokus klappt der Text auf.
+- Der Wechsel passiert **immer nach 100 px**, auch auf Seiten mit grossem Titelbild (Entscheid Marcel vom 2026-12-19). Grund: Bei «Hero automatisch erkennen» bliebe der volle Knopf auf Avada-Seiten bis unter das Titelbild stehen und träfe dort auf den «Nach oben»-Pfeil. Die automatische Erkennung und der Hero-Selektor bleiben als Option.
+- **Bestehende Websites:** beim Update einmalig umgestellt: Jede Website mit der Darstellung «Immer vollständig anzeigen» bekommt die neue Darstellung, auch wenn «vollständig» ausdrücklich gespeichert war. Ausdrückliche, einmalige Ausnahme von ADR-27 (Entscheid Marcel vom 2026-12-18). «Nur Cookie-Symbol» und «Beim Scrollen verkleinern» bleiben unverändert, ebenso Farben, Position, Text, Abstände und «Am Seitenende ausblenden». Websites ohne gespeicherte Darstellung zeigen den neuen Standard ohne Datenbank-Schreibzugriff. Die Einstellungsseite meldet die Umstellung einmal, bis zum nächsten Speichern. Danach wird eine Änderung in den Einstellungen nie mehr überschrieben.
+- «Immer vollständig anzeigen» bleibt wählbar.
+- Das Zustimmungsfenster beim ersten Besuch ist unverändert.
+
+### Ruhig und schnell
+
+- **Kein Layout-Sprung:** Der Wechsel zwischen vollem Knopf und Keks-Symbol verursacht keine Layoutverschiebung (CLS durch den Knopf 0 auf 320 bis 1920 px). Der Knopf hat in beiden Zuständen dieselbe Höhe und bleibt an seiner Ecke verankert.
+- **Nie das LCP-Element:** Banner und Knopf werden in 10 ms eingeblendet (nicht wahrnehmbar). Chrome zählt sie damit nicht mehr als grösstes Element; vorher war der Bannertext auf Handys und auf textarmen Seiten oft das LCP-Element.
+- Aufgeklappt (Darüberfahren, Tastaturfokus) tritt der «Nach oben»-Pfeil kurz zur Seite, damit sich nichts überlappt.
+- Der Tooltip liest seinen Text aus dem `aria-label`. Damit übersetzen WPML, Polylang und TranslatePress Text, `aria-label` und Tooltip gleich.
+
+### Aus 1.5.0 (nie separat veröffentlicht)
+
+- Google Consent Mode v2 im `<head>` vor allen Google-Tags (Standard denied, Update bei jeder Wahl), von WP Rocket nicht verzögert.
+- Einstellung «GTM und Google-Tag (GTM-, GT-, G-) laden mit Zustimmung zu»: Statistik (Standard) | Marketing | Statistik und Marketing; Datenschutz-Check warnt bei AW-/GT- mit «Statistik».
+- Anonyme Zustimmungsrate als Tagessumme, Abruf `wp mcb consent-stats`.
+- WP Rocket «Remove Unused CSS»: ganze `banner.css` in der Safelist, einmaliges Neuberechnen beim nächsten Admin-Aufruf eines Administrators.
+- Knopf auf Ebene 9990 (unter Theme-Menüs, Chat-Fenstern, «Nach oben»-Pfeil), Datenschutz-Check prüft den Fusszeilen-Link «Cookie-Einstellungen».
+- Details: Abschnitt 1.5.0 unten und ADR-49. Die dort beschriebene Umstellung auf das reine Cookie-Symbol entfällt; sie ist durch die Umstellung oben ersetzt.
+
+### Unverändert
+
+- Consent-Speicherung, Widerruf-Logik, `MCB_CONSENT_VERSION`, Delay-JS-Ausschluss der gesperrten Skripte, Zustimmungsfenster.
+- Version 1.5.0 → **1.6.0** (neuer Standard → MINOR).
+
+### Bekannte Grenzen
+
+- Mit der Option «Cookie-Icon auch in der vollen Version zeigen» (Standard aus) verschiebt sich das Symbol beim Wechsel minimal (CLS höchstens 0,0011, weit unter dem Google-Grenzwert 0,1).
+- Ein Sprachumschalter von TranslatePress unten rechts (eigene Einstellung von TranslatePress) liegt über dem Knopf. Abhilfe pro Website: Umschalter oder Knopf nach links, oder Abstand Y erhöhen.
+
+### Rückweg
+
+- Release-ZIP 1.4.0 installieren (Hochladen, «Ersetzen») und Cache leeren. Umgestellte Websites behalten in 1.4.0 die Darstellung «Beim Scrollen verkleinern» (nach der eingestellten Scrollweite, Standard 100 px); wer den vollen Knopf zurück will, wählt «Immer vollständig anzeigen» und speichert. Die 1.5.0-Optionen und die Zähltabelle bleiben gespeichert und werden von 1.4.0 ignoriert.
+
+## 1.5.0 - 2026-11-29 (nie veröffentlicht, enthalten in 1.6.0)
 
 **Cookie-Symbol auf allen Websites, Google Consent Mode v2, Kategorie für GTM/Google-Tags, anonyme Zustimmungsrate, WP-Rocket-Korrektur (ADR-49).**
 
