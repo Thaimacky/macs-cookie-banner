@@ -40,6 +40,17 @@
 	pointer-events: none;
 }
 
+/* v1.6.0 (ADR-50): the banner and the reopen button are never the LCP element.
+ * Chrome does not count an element as an LCP candidate when it is first painted
+ * with opacity 0 and then faded in. 10 ms are not perceptible, the final look is
+ * unchanged. Fill mode "backwards" only applies the start value before the first
+ * frame, afterwards the normal styles (incl. the rest state) apply again. Not
+ * switched off under reduced motion: there is no visible movement. */
+.lscc:not([hidden]),
+.lscc-reopen:not([hidden]) {
+	animation: mcb-reopen-in 10ms linear backwards;
+}
+
 .lscc__panel {
 	width: min(920px, 100%);
 	max-height: calc(100vh - 32px);
@@ -689,10 +700,11 @@
 
 /* v1.5.0 (ADR-49): tooltip "Cookie-Einstellungen" for the icon on hover and
  * keyboard focus. Purely visual - the accessible name is the aria-label, so
- * screen readers do not read it twice. Above the icon for bottom positions,
+ * screen readers do not read it twice. v1.6.0 (ADR-50): the text is the
+ * aria-label itself, so WPML/Polylang/TranslatePress translate both at once. Above the icon for bottom positions,
  * below it for top positions; aligned to the screen edge of the button. */
 .lscc-reopen.lscc-reopen--compact:not(.lscc-reopen--peek)::after {
-	content: attr(data-lscc-tooltip);
+	content: attr(aria-label);
 	position: absolute;
 	bottom: calc(100% + 8px);
 	right: 0;
@@ -750,6 +762,52 @@
 }
 
 /* ──────────────────────────────────────────────────────────────────────────
+ * v1.6.0 (ADR-50): no layout shift (CLS 0) when the button changes between
+ * full and cookie icon. Chrome measures a shift at the box's inline-start
+ * corner: with direction:rtl that is the right edge, which stays where the
+ * button is anchored (right positions); left positions keep the left edge.
+ * Same height in both states (block-start edge stays), content aligned to the
+ * anchored side and on one line, so nothing inside moves either. Final look:
+ * label/icon centred as before (shrink-to-fit width, icon padding = (size-24)/2).
+ * Only buttons that change size (data-compact="1"); icon-only and full untouched.
+ * ────────────────────────────────────────────────────────────────────────── */
+.lscc-reopen[data-compact="1"] {
+	height: var(--mcb-reopen-size, var(--lscc-reopen-size, 44px));
+	min-height: var(--mcb-reopen-size, var(--lscc-reopen-size, 44px));
+	padding-top: 0;
+	padding-bottom: 0;
+	text-align: start;
+	white-space: nowrap;
+}
+
+.lscc-reopen[data-compact="1"][data-position$="-right"] {
+	direction: rtl;
+}
+
+.lscc-reopen[data-compact="1"] .lscc-reopen__label {
+	direction: ltr;
+	unicode-bidi: isolate;
+}
+
+.lscc-reopen[data-compact="1"][data-position$="-right"] .lscc-reopen__icon {
+	order: 1;
+}
+
+.lscc-reopen[data-compact="1"].lscc-reopen--compact {
+	justify-content: flex-start;
+}
+
+/* The icon sits absolutely at the anchored edge (inline-start = right in
+ * rtl): as a flex item Chrome still reported tiny shifts for the svg during
+ * the width transition (measured 0.0012 at 320 px); absolutely placed: 0. */
+.lscc-reopen[data-compact="1"].lscc-reopen--compact:not(.lscc-reopen--peek) .lscc-reopen__icon {
+	position: absolute;
+	top: 50%;
+	margin-top: -12px;
+	inset-inline-start: calc((var(--mcb-reopen-size, var(--lscc-reopen-size, 44px)) - 24px) / 2);
+}
+
+/* ──────────────────────────────────────────────────────────────────────────
  * Rest at the page end (v1.4.0, ADR-48). banner.js sets "mcb-reopen-rest" on
  * <html> after the waiting time at the end of the page and "mcb-reopen-back"
  * for 0.4 s when the controls return. Further floating elements carry the
@@ -766,6 +824,16 @@ html.mcb-reopen-rest [data-mcb-rest-with] {
 	visibility: hidden !important;
 	pointer-events: none !important;
 	transition: opacity 0.7s ease, visibility 0s linear 0.7s !important;
+}
+
+/* v1.6.0 (ADR-50): the expanded icon (hover / keyboard focus) is wider than
+ * the gap to Avada's "#toTop" - while it is expanded, the further floating
+ * elements of the rest list fade out briefly and come back afterwards. */
+html.mcb-reopen-peek [data-mcb-rest-with] {
+	opacity: 0 !important;
+	visibility: hidden !important;
+	pointer-events: none !important;
+	transition: opacity 0.2s ease, visibility 0s linear 0.2s !important;
 }
 
 html.mcb-reopen-back .lscc-reopen,

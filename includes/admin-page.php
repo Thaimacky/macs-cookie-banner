@@ -233,6 +233,7 @@ final class Macs_Cookie_Banner_Admin {
 		// v1.5.0 (ADR-49): the one-time "switched to the cookie icon" hint ends
 		// with the first save.
 		delete_option( 'mcb_reopen_icon_notice' );
+		delete_option( 'mcb_reopen_hero_notice' );
 
 		// Single save path: the Avada Auto-Sync toggle is part of this settings
 		// save. Only persisted when Avada is active (the checkbox is rendered then),
@@ -561,37 +562,23 @@ final class Macs_Cookie_Banner_Admin {
 			<?php endif; ?>
 
 			<?php
-			// v1.2.0 (ADR-46) / v1.3.0 (ADR-47), ADR-27 point 3: post-update hint
-			// instead of a silent change. Shown until the settings were saved once
-			// with the new key; names the variant the site keeps showing.
-			$mcb_stored = get_option( Macs_Cookie_Banner::OPTION_NAME, array() );
-			$mcb_style_names = array(
-				'icon' => __( 'Nur Cookie-Symbol', 'macs-cookie-banner' ),
-				'full' => __( 'Immer vollständig anzeigen', 'macs-cookie-banner' ),
-				'hero' => __( 'Beim Verlassen des Hero-Bereichs verkleinern', 'macs-cookie-banner' ),
-			);
+			// v1.6.0 (ADR-50), ADR-27 point 3: one-time hint about the switch to the
+			// new standard (full button on load, cookie icon after scrolling).
+			// Shown until the settings are saved. The 1.5.0 icon hint stays for the
+			// few test installs that ran 1.5.0.
 			?>
-			<?php if ( '1' === (string) get_option( 'mcb_reopen_icon_notice', '' ) ) : ?>
+			<?php if ( '1' === (string) get_option( 'mcb_reopen_hero_notice', '' ) ) : ?>
 				<div class="notice notice-info inline" style="margin:12px 0;padding:10px 12px;">
-					<p style="margin:0;"><strong><?php echo esc_html__( 'Umgestellt auf das Cookie-Symbol (1.5.0):', 'macs-cookie-banner' ); ?></strong>
-						<?php echo esc_html__( 'Der Button «Cookie-Einstellungen» ist jetzt ein kleines, rundes Cookie-Symbol. Eine andere Darstellung lässt sich jederzeit wählen und speichern.', 'macs-cookie-banner' ); ?>
+					<p style="margin:0;"><strong><?php echo esc_html__( 'Neuer Standard (1.6.0):', 'macs-cookie-banner' ); ?></strong>
+						<?php echo esc_html__( 'Der Knopf «Cookie-Einstellungen» steht beim Laden in voller Grösse und wird nach 100 px Scrollen zum kleinen Keks-Symbol; ganz oben erscheint er wieder voll. Eine andere Darstellung lässt sich jederzeit wählen und speichern.', 'macs-cookie-banner' ); ?>
 						<a href="#mcb-reopen-style"><?php echo esc_html__( 'Zur Einstellung', 'macs-cookie-banner' ); ?></a>
 					</p>
 				</div>
 			<?php endif; ?>
-			<?php if ( is_array( $mcb_stored ) && ! empty( $mcb_stored ) && ! array_key_exists( 'reopen_style', $mcb_stored ) ) : ?>
+			<?php if ( '1' === (string) get_option( 'mcb_reopen_icon_notice', '' ) ) : ?>
 				<div class="notice notice-info inline" style="margin:12px 0;padding:10px 12px;">
-					<p style="margin:0;"><strong><?php echo esc_html__( 'Neu: Darstellung des Floating-Buttons wählbar.', 'macs-cookie-banner' ); ?></strong>
-						<?php echo esc_html__( 'Zur Wahl stehen «Nur Cookie-Symbol», «Immer vollständig anzeigen» und «Beim Verlassen des Hero-Bereichs verkleinern».', 'macs-cookie-banner' ); ?>
-						<?php
-						echo esc_html(
-							sprintf(
-								/* translators: %s: name of the current display variant. */
-								__( 'Diese Website zeigt unverändert: «%s». Etwas ändert sich erst, wenn Sie eine andere Darstellung wählen und speichern.', 'macs-cookie-banner' ),
-								$mcb_style_names[ $options['reopen_style'] ]
-							)
-						);
-						?>
+					<p style="margin:0;"><strong><?php echo esc_html__( 'Umgestellt auf das Cookie-Symbol (1.5.0):', 'macs-cookie-banner' ); ?></strong>
+						<?php echo esc_html__( 'Der Button «Cookie-Einstellungen» ist jetzt ein kleines, rundes Cookie-Symbol. Eine andere Darstellung lässt sich jederzeit wählen und speichern.', 'macs-cookie-banner' ); ?>
 						<a href="#mcb-reopen-style"><?php echo esc_html__( 'Zur Einstellung', 'macs-cookie-banner' ); ?></a>
 					</p>
 				</div>
@@ -852,9 +839,9 @@ final class Macs_Cookie_Banner_Admin {
 						esc_html__( 'Darstellung des Floating-Buttons', 'macs-cookie-banner' ),
 						$options['reopen_style'],
 						array(
-							'icon' => esc_html__( 'Nur Cookie-Symbol (Standard)', 'macs-cookie-banner' ),
+							'icon' => esc_html__( 'Nur Cookie-Symbol', 'macs-cookie-banner' ),
 							'full' => esc_html__( 'Immer vollständig anzeigen', 'macs-cookie-banner' ),
-							'hero' => esc_html__( 'Beim Verlassen des Hero-Bereichs verkleinern', 'macs-cookie-banner' ),
+							'hero' => esc_html__( 'Beim Scrollen verkleinern (Standard)', 'macs-cookie-banner' ),
 						)
 					);
 					?>
@@ -865,7 +852,7 @@ final class Macs_Cookie_Banner_Admin {
 						<td colspan="2"><p class="description" style="margin:0;"><?php echo esc_html__( 'Der Button zeigt immer die volle Beschriftung und wird beim Scrollen nicht verkleinert.', 'macs-cookie-banner' ); ?></p></td>
 					</tr>
 					<tr data-mcb-style="hero">
-						<td colspan="2"><p class="description" style="margin:0;"><?php echo esc_html__( 'Zu Beginn volle Beschriftung. Sobald der Hero-Bereich nach oben aus dem Bild gescrollt ist, wird der Button zum Cookie-Symbol; beim Zurückscrollen in den Hero wieder voll. Übergang ca. 200 ms, ohne Animation bei «Bewegung reduzieren».', 'macs-cookie-banner' ); ?></p></td>
+						<td colspan="2"><p class="description" style="margin:0;"><?php echo esc_html__( 'Standard ab 1.6.0: Zu Beginn volle Beschriftung, nach der Scrollweite (Standard 100 px) das Keks-Symbol, ganz oben wieder voll. Mit «Hero automatisch erkennen» oder einem Hero-Selektor erst nach dem Hero. Übergang ca. 200 ms, ohne Animation bei «Bewegung reduzieren».', 'macs-cookie-banner' ); ?></p></td>
 					</tr>
 					<?php
 					self::render_select_field(

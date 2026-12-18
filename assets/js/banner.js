@@ -1126,6 +1126,10 @@
 			peek = next;
 			var change = function () {
 				button.classList.toggle('lscc-reopen--peek', next);
+				// v1.6.0 (ADR-50): while the icon is expanded (hover / keyboard
+				// focus) the further floating elements of the rest list (default
+				// Avada "#toTop") step aside, so the full label never lies under them.
+				document.documentElement.classList.toggle('mcb-reopen-peek', next && compact);
 			};
 			if (animate && compact) {
 				morph(change);
@@ -1144,6 +1148,7 @@
 			compact = next;
 			var change = function () {
 				button.classList.toggle('lscc-reopen--compact', next);
+				document.documentElement.classList.toggle('mcb-reopen-peek', peek && next);
 			};
 			if (first) {
 				change(); // No animation on page load.

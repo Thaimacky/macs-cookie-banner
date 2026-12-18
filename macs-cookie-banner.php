@@ -67,7 +67,7 @@ final class Macs_Cookie_Banner {
 	public static function init() {
 		self::maybe_migrate_google_shield();
 		self::maybe_migrate_pys_gating();
-		self::maybe_migrate_reopen_icon();
+		self::maybe_migrate_reopen_hero();
 
 		// v1.5.0 (ADR-49): Google Consent Mode v2 defaults in <head>, before
 		// every Google tag (priority far ahead of enqueued/hard-coded tags).
@@ -189,11 +189,15 @@ final class Macs_Cookie_Banner {
 			'reopen_compact_size'      => 44,
 			'reopen_compact_expand'    => true,
 			'reopen_show_icon'         => false,
-			// v1.3.0 (ADR-47): display variant icon | full | hero. When the key is
-			// missing (installs before 1.3.0) sanitize_options() derives it from
-			// the 1.2.0 setting reopen_compact, so an update never changes the look.
-			'reopen_style'             => 'full',
-			'reopen_hero_auto'         => true,
+			// v1.3.0 (ADR-47): display variant icon | full | hero.
+			// v1.6.0 (ADR-50, decision Marcel 2026-12-18): standard for every site
+			// is "hero" - full button on load, cookie icon after 100 px of
+			// scrolling, full again at the top. Hero detection OFF by default
+			// (decision 2026-12-19: always after 100 px, no overlap with Avada's
+			// "#toTop" that appears on scrolling). A missing reopen_style is read
+			// as "hero" in sanitize_options().
+			'reopen_style'             => 'hero',
+			'reopen_hero_auto'         => false,
 			// v1.4.0 (ADR-48): floating controls rest at the end of the page.
 			// ON as structural default and therefore also as read-time fallback
 			// for existing installs - an explicit, one-time exception to ADR-27
@@ -249,11 +253,15 @@ final class Macs_Cookie_Banner {
 			'youtube_remote_thumbnails' => false,
 			// Consent lifetime baseline.
 			'consent_lifetime_days'     => 180,
-			// v1.2.0 (ADR-46) / v1.3.0 (ADR-47): fresh installs only - the
-			// reopen button is a cookie icon from the start. Not part of the
-			// restore keys (presentation, not privacy).
+			// v1.6.0 (ADR-50): fresh installs - full button on load, cookie icon
+			// after 100 px of scrolling. Not part of the restore keys
+			// (presentation, not privacy).
 			'reopen_compact'            => true,
-			'reopen_style'              => 'icon',
+			'reopen_style'              => 'hero',
+			'reopen_hero_auto'          => false,
+			'reopen_compact_threshold'  => 100,
+			'reopen_compact_expand'     => true,
+			'reopen_compact_size'       => 44,
 		);
 
 		// avada_maps_block / yotu_consent_gating are intentionally NOT part of the
@@ -387,34 +395,47 @@ final class Macs_Cookie_Banner {
 	}
 
 	/**
-	 * One-time migration of the reopen button to the cookie icon (v1.5.0,
-	 * ADR-49) - explicitly ordered exception to ADR-27 (Marcel, 2026-11-28).
+	 * One-time switch of the reopen button to "hero" (v1.6.0, ADR-50) -
+	 * explicitly ordered, one-time exception to ADR-27 (Marcel, 2026-12-18).
 	 *
-	 * Every existing install whose display variant was never saved (no
-	 * reopen_style stored, i.e. set up before 1.3.0 or never saved since) is
-	 * switched to "icon" exactly once. A variant saved since 1.3.0 counts as
-	 * an explicit choice and stays. Version stamp mcb_reopen_icon_migrated;
-	 * a later change in the settings is never overridden again.
+	 * Replaces the never released 1.5.0 icon migration. Every install with
+	 * reopen_style = "full" - also when "full" was saved explicitly - becomes
+	 * "hero" (full button on load, cookie icon after scrolling) with hero
+	 * detection off, so it shrinks after the stored scroll distance (default
+	 * 100 px). "icon" and "hero" stay; every other setting (colours, position,
+	 * texts, offsets, reopen_rest ...) stays. Installs without a stored
+	 * reopen_style already read as "hero" (sanitize_options) - nothing is
+	 * written for them, they only get the notice. Version stamp
+	 * mcb_reopen_hero_migrated: a later change in the settings is never
+	 * overridden again.
 	 *
 	 * @return void
 	 */
-	private static function maybe_migrate_reopen_icon() {
-		if ( '' !== (string) get_option( 'mcb_reopen_icon_migrated', '' ) ) {
+	private static function maybe_migrate_reopen_hero() {
+		if ( '' !== (string) get_option( 'mcb_reopen_hero_migrated', '' ) ) {
 			return;
 		}
 
 		$stored = get_option( self::OPTION_NAME, false );
 
-		if ( is_array( $stored ) && ! empty( $stored ) && ! array_key_exists( 'reopen_style', $stored ) ) {
-			$options                 = self::sanitize_options( $stored );
-			$options['reopen_style'] = 'icon';
-			update_option( self::OPTION_NAME, self::sanitize_options( $options ) );
-			// Shown once on the settings page until the settings are saved.
-			update_option( 'mcb_reopen_icon_notice', '1', false );
+		if ( is_array( $stored ) && ! empty( $stored ) ) {
+			$style = isset( $stored['reopen_style'] ) ? (string) $stored['reopen_style'] : '';
+
+			if ( 'full' === $style ) {
+				$stored['reopen_style']     = 'hero';
+				$stored['reopen_hero_auto'] = false;
+				$stored['reopen_compact']   = true;
+				update_option( self::OPTION_NAME, $stored );
+			}
+
+			if ( 'full' === $style || '' === $style ) {
+				// Shown once on the settings page until the settings are saved.
+				update_option( 'mcb_reopen_hero_notice', '1', false );
+			}
 		}
 
-		// Brand-new installs: on_activate() seeds reopen_style = icon. Only stamp.
-		update_option( 'mcb_reopen_icon_migrated', MCB_VERSION );
+		// Brand-new installs: on_activate() seeds reopen_style = hero. Only stamp.
+		update_option( 'mcb_reopen_hero_migrated', MCB_VERSION );
 	}
 
 	/**
@@ -893,10 +914,10 @@ final class Macs_Cookie_Banner {
 		if ( in_array( $raw_style, self::get_reopen_styles(), true ) ) {
 			$sanitized['reopen_style'] = $raw_style;
 		} else {
-			$sanitized['reopen_style'] = $sanitized['reopen_compact'] ? 'hero' : 'full';
-			if ( $sanitized['reopen_compact'] ) {
-				$sanitized['reopen_hero_auto'] = false;
-			}
+			// v1.6.0 (ADR-50): a missing variant reads as "hero" (no longer
+			// "full"), shrinking after the scroll distance - no hero detection.
+			$sanitized['reopen_style']     = 'hero';
+			$sanitized['reopen_hero_auto'] = false;
 		}
 
 		// Kept in sync for a rollback to 1.2.0, which only knows this checkbox.
@@ -1472,7 +1493,7 @@ final class Macs_Cookie_Banner {
 			$reopen_classes[] = 'lscc-reopen--compact';
 		}
 		?>
-		<button type="button" class="<?php echo esc_attr( implode( ' ', $reopen_classes ) ); ?>" style="<?php echo esc_attr( $style ); ?>" data-lscc-reopen data-lscc-open-consent-settings aria-controls="lscc-root" aria-label="<?php echo esc_attr( $reopen_text ); ?>" data-lscc-tooltip="<?php echo esc_attr( $reopen_text ); ?>" data-position="<?php echo esc_attr( $options['reopen_position'] ); ?>" data-style="<?php echo esc_attr( $reopen_variant ); ?>"<?php if ( 'hero' === $reopen_variant ) : ?> data-compact="1" data-compact-threshold="<?php echo esc_attr( (string) (int) $options['reopen_compact_threshold'] ); ?>" data-compact-selector="<?php echo esc_attr( $options['reopen_compact_selector'] ); ?>" data-compact-auto="<?php echo $options['reopen_hero_auto'] ? '1' : '0'; ?>" data-compact-expand="<?php echo $options['reopen_compact_expand'] ? '1' : '0'; ?>"<?php endif; ?><?php if ( $options['reopen_rest'] && 'hidden' !== $options['reopen_position'] ) : ?> data-rest="1" data-rest-delay="<?php echo esc_attr( (string) (int) $options['reopen_rest_delay'] ); ?>" data-rest-with="<?php echo esc_attr( $options['reopen_rest_with'] ); ?>"<?php endif; ?> hidden>
+		<button type="button" class="<?php echo esc_attr( implode( ' ', $reopen_classes ) ); ?>" style="<?php echo esc_attr( $style ); ?>" data-lscc-reopen data-lscc-open-consent-settings aria-controls="lscc-root" aria-label="<?php echo esc_attr( $reopen_text ); ?>" data-position="<?php echo esc_attr( $options['reopen_position'] ); ?>" data-style="<?php echo esc_attr( $reopen_variant ); ?>"<?php if ( 'hero' === $reopen_variant ) : ?> data-compact="1" data-compact-threshold="<?php echo esc_attr( (string) (int) $options['reopen_compact_threshold'] ); ?>" data-compact-selector="<?php echo esc_attr( $options['reopen_compact_selector'] ); ?>" data-compact-auto="<?php echo $options['reopen_hero_auto'] ? '1' : '0'; ?>" data-compact-expand="<?php echo $options['reopen_compact_expand'] ? '1' : '0'; ?>"<?php endif; ?><?php if ( $options['reopen_rest'] && 'hidden' !== $options['reopen_position'] ) : ?> data-rest="1" data-rest-delay="<?php echo esc_attr( (string) (int) $options['reopen_rest_delay'] ); ?>" data-rest-with="<?php echo esc_attr( $options['reopen_rest_with'] ); ?>"<?php endif; ?> hidden>
 			<svg class="lscc-reopen__icon" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path fill="currentColor" fill-rule="evenodd" d="M12 2a10 10 0 1 0 10 10 4 4 0 0 1-5-5 4 4 0 0 1-5-5Zm-5 7.5a1.5 1.5 0 1 0 3 0 1.5 1.5 0 1 0-3 0Zm5.5 5a1.5 1.5 0 1 0 3 0 1.5 1.5 0 1 0-3 0Zm-5 1.5a1 1 0 1 0 2 0 1 1 0 1 0-2 0Zm4.5-6.5a1 1 0 1 0 2 0 1 1 0 1 0-2 0Z"/></svg>
 			<span class="lscc-reopen__label"><?php echo esc_html( $reopen_text ); ?></span>
 			<span class="lscc-reopen-dismiss" data-lscc-reopen-dismiss role="button" tabindex="-1" aria-label="<?php echo esc_attr__( 'Cookie-Einstellungen-Button ausblenden', 'macs-cookie-banner' ); ?>">&times;</span>
